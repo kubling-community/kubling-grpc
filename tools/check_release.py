@@ -2,6 +2,7 @@
 """Validate the canonical release version, manifests and coordinated tags."""
 
 import argparse
+import json
 from pathlib import Path
 import re
 import subprocess
@@ -19,6 +20,7 @@ TAG_PREFIXES = {
     "go": "sdk-go/v",
     "java": "sdk-java/v",
     "python": "sdk-python/v",
+    "js": "sdk-js/v",
 }
 
 
@@ -35,7 +37,11 @@ def package_versions(root=ROOT):
     )
     with (root / "sdk-python/pyproject.toml").open("rb") as manifest:
         python = tomllib.load(manifest)["project"]["version"]
-    return {"java": java, "python": python}
+    javascript = json.loads((root / "sdk-js/package.json").read_text(encoding="utf-8"))["version"]
+    lock = json.loads((root / "sdk-js/package-lock.json").read_text(encoding="utf-8"))
+    if lock["version"] != javascript or lock["packages"][""]["version"] != javascript:
+        raise ValueError("Node.js package-lock.json version must equal package.json")
+    return {"java": java, "python": python, "js": javascript}
 
 
 def package_version(language, root=ROOT):
@@ -56,6 +62,7 @@ def validate_manifests(root=ROOT):
         "sdk-go/README.md": f"sdk-go@v{version}",
         "sdk-java/README.md": f"<version>{version}</version>",
         "sdk-python/README.md": f"kubling-grpc=={version}",
+        "sdk-js/README.md": f"@kubling/grpc@{version}",
     }
     stale = [
         relative

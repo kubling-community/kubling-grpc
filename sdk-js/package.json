@@ -1,0 +1,68 @@
+{
+  "name": "@kubling/grpc",
+  "version": "1.3.0",
+  "description": "Official Kubling gRPC bindings for Node.js and TypeScript",
+  "license": "Apache-2.0",
+  "type": "commonjs",
+  "main": "./dist/cjs/index.js",
+  "types": "./dist/cjs/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/esm/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    },
+    "./features": {
+      "import": {
+        "types": "./dist/esm/generated/features.d.ts",
+        "default": "./dist/esm/generated/features.js"
+      },
+      "require": {
+        "types": "./dist/cjs/generated/features.d.ts",
+        "default": "./dist/cjs/generated/features.js"
+      }
+    },
+    "./kubling/v1/*": {
+      "import": {
+        "types": "./dist/esm/generated/kubling/v1/*.d.ts",
+        "default": "./dist/esm/generated/kubling/v1/*.js"
+      },
+      "require": {
+        "types": "./dist/cjs/generated/kubling/v1/*.d.ts",
+        "default": "./dist/cjs/generated/kubling/v1/*.js"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "proto", "features.json", "LICENSE", "README.md"],
+  "engines": { "node": ">=22" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kubling-community/kubling-grpc.git",
+    "directory": "sdk-js"
+  },
+  "homepage": "https://github.com/kubling-community/kubling-grpc/tree/main/sdk-js",
+  "bugs": { "url": "https://github.com/kubling-community/kubling-grpc/issues" },
+  "publishConfig": { "access": "public", "registry": "https://registry.npmjs.org/" },
+  "scripts": {
+    "generate": "bash ../generate.sh js",
+    "build": "npm run generate && node tools/build.mjs",
+    "prepack": "npm run build",
+    "test": "node --test tests/*.test.mjs",
+    "test:package": "node tools/test-package.mjs"
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "2.17.0",
+    "@grpc/grpc-js": "1.14.7"
+  },
+  "devDependencies": {
+    "@grpc/proto-loader": "0.8.1",
+    "@types/node": "22.20.8",
+    "typescript": "5.9.3"
+  }
+}

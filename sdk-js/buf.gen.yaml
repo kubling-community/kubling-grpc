@@ -1,0 +1,14 @@
+version: v2
+clean: true
+plugins:
+  - remote: buf.build/community/stephenh-ts-proto:v2.23.8
+    out: sdk-js/src/generated
+    opt:
+      - outputServices=grpc-js
+      - forceLong=bigint
+      - oneof=unions-value
+      - outputJsonMethods=false
+      - exportCommonSymbols=false
+      - esModuleInterop=true
+      - importSuffix=.js
+      - env=node

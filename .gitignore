@@ -19,6 +19,13 @@ sdk-java/features/
 sdk-python/features/
 sdk-python/build/
 sdk-python/dist/
+sdk-js/node_modules/
+sdk-js/src/generated/
+sdk-js/dist/
+sdk-js/artifacts/
+sdk-js/proto/
+sdk-js/features.json
+sdk-js/LICENSE
 sdk-python/LICENSE
 *.egg-info/
 __pycache__/

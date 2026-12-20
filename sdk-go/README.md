@@ -7,12 +7,12 @@ The SDK provides an idiomatic Go API that abstracts the underlying gRPC protocol
 ## Installation
 
 ```sh
-go get github.com/kubling-community/kubling-grpc/sdk-go@v1.2.0
+go get github.com/kubling-community/kubling-grpc/sdk-go@v1.3.0
 ```
 
 ## Protocol 1.2 bindings
 
-Version 1.2.0 includes the generated Protocol 1.2 API: generic `Execute`, server
+Version 1.3.0 includes the generated Protocol 1.2 API: generic `Execute`, server
 capabilities, structured errors, negotiated partial-result warnings, transaction
 status, arrays, spatial values and chunked LOB services. Shared negotiated
 feature names are available from the `features` package.
