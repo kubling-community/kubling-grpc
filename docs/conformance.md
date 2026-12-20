@@ -1,7 +1,13 @@
-# Contract acceptance cases
+# Contract conformance scenarios
 
-These scenarios define contract conformance. Run them against every advertised
-feature and supported SDK/runtime combination.
+These scenarios complement the [client contract](client-contract-v1.md) for
+implementers of clients, applications and servers. They define required
+behavior, not a list of completed tests or a certification of a particular
+SDK or server. Generated bindings expose messages and RPCs; they do not enforce
+the application and server behavior described here.
+
+Run the applicable scenarios against every advertised feature and maintained
+SDK/runtime combination. Rust currently provides feature constants only.
 Verify mutation counts using an independent observer; do not infer absence of
 effects from an RPC status. Use deterministic server versions, not `latest`.
 
@@ -10,7 +16,7 @@ effects from an RPC status. Use deterministic server versions, not `latest`.
 | C01 | v0.1.1 clients call every existing RPC on new server | Existing behavior preserved, including shared-session transactions |
 | C02 | Old Parameter contains only value, including untyped null | Same accepted request/behavior as baseline |
 | C03 | New fields cross an old schema reader | Old fields intact; unknown fields never become a typed null |
-| C04 | Generated Go/Rust/Python/Java process shared fixtures | Same values, optional presence, event order and structured error fields |
+| C04 | Generated Go/Java/Python/Node.js bindings process shared fixtures | Same values, optional presence, event order and structured error fields |
 | C05 | New client discovers old GetServerInfo / UNIMPLEMENTED | Generic Execute unavailable; no SQL sent while discovering |
 | C06 | Missing generic_execute_v1 and statement kind unknown | Local unsupported error; zero SQL executions |
 | C07 | Missing generic_execute_v1 and caller supplies known kind | Exactly one appropriate legacy RPC; no alternate RPC after failure |
@@ -77,7 +83,7 @@ effects from an RPC status. Use deterministic server versions, not `latest`.
 | R02 | vendor_code absent vs explicitly zero; SQLSTATE absent | Presence preserved in all clients |
 | R03 | Application error after partial Execute output | Non-OK status with KublingError; no error event followed by OK |
 | R04 | Transport error without details or future unknown detail/enum | No automatic retry or inferred transaction outcome |
-| F01 | Constants regenerated for four languages | Names/dependencies match protocol/features.json; drift check passes |
+| F01 | Constants regenerated for Go, Rust, Python, Java and Node.js | Names/dependencies match protocol/features.json; drift check passes |
 | T09 | Autocommit succeeds | ExecutionEnd + final OK + NONE and empty ID |
 | T10 | Autocommit interrupted before outcome is observed | UNKNOWN without invented ID; no assumed rollback/commit |
 | T11 | Every TransactionStatus state and ID combination | NONE has empty ID; active/rollback-only/terminal states have nonempty ID; UNKNOWN preserves known ID |
@@ -107,6 +113,7 @@ effects from an RPC status. Use deterministic server versions, not `latest`.
 | R07 | Old status reader receives unknown KublingError Any | Standard gRPC status remains usable without understanding the detail |
 | R08 | Infrastructure error without KublingError; absent sql_executed vs false | No inferred retryability, pre-execution guarantee or transaction outcome |
 
+The automated checks in this repository cover only part of these requirements.
 Executable Go wire tests cover descriptor-level backwards/forwards decoding,
 typed-field presence, selector targets and rich error round-trips. Portable
 semantic fixtures and reference checks are in protocol/conformance and tools;

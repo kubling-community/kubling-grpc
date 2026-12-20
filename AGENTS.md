@@ -19,18 +19,19 @@ automation.
 - Do not maintain an authoritative protocol copy in an SDK or consuming repo.
 - Never edit generated bindings or feature constants manually.
 - Generate coordinated outputs with `./generate.sh all` and inspect the diff.
-- Commit Go bindings and Go/Rust feature constants. Java and Python generated
-  sources are build outputs and remain untracked.
+- Commit Go bindings and Go/Rust feature constants. Java, Python and Node.js
+  generated sources are build outputs and remain untracked. Commit the Node.js
+  package lockfile; publish compiled JavaScript and TypeScript declarations.
 - A protocol or feature change must regenerate and validate every maintained
   SDK, including package contents and committed generated sources.
 
 ## Versioning and releases
 
-Use the version in `VERSION` for the protocol and every official SDK. Keep Java
-and Python metadata and public installation examples aligned with it.
+Use the version in `VERSION` for the protocol and every official SDK. Keep Java,
+Python and Node.js metadata and public installation examples aligned with it.
 
 A change to `proto/` or `protocol/features.json` requires one coordinated Buf,
-Go, Java and Python release train from the same commit. Do not advance an
+Go, Java, Python and npm release train from the same commit. Do not advance an
 official SDK independently, reference an unpublished protocol version from a
 consumer, move published tags or replace registry artifacts.
 
@@ -50,8 +51,12 @@ python3 -B -m unittest discover -s tools/tests -v
 
 Also check compatibility against the latest released `proto/v*` tag, run Go
 tests, build and test Java with the required JDK, and build, inspect and
-install-test the Python wheel and sdist. Follow `docs/releases.md` for current
-release checks and acceptance criteria.
+install-test the Python wheel and sdist. Build and inspect the npm tarball and
+test installed JavaScript/TypeScript consumers on every supported Node.js line.
+Follow `docs/releases.md` for current release checks and acceptance criteria.
+
+Use Dependabot for vulnerability alerts only. Keep automatic version and
+security update pull requests disabled unless explicitly requested.
 
 ## Repository hygiene
 

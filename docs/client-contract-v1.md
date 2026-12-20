@@ -507,9 +507,9 @@ unrepresentable result or exceeded result size, can occur after execution.
 ## Features and acceptance
 
 `protocol/features.json` is the canonical feature-name/dependency/activation registry.
-`tools/generate_features.py` produces constants for Go, Rust, Python and Java;
+`tools/generate_features.py` produces constants for Go, Rust, Python, Java and Node.js;
 `--check` detects stale generated files. Features are strings on the wire, never
 language-specific enum ordinals. Registry membership does not advertise support.
 A server advertises a feature only after its applicable acceptance cases pass.
 
-See [language compatibility](compatibility.md) and [acceptance cases](acceptance.md).
+See [language compatibility](compatibility.md) and [conformance scenarios](conformance.md).

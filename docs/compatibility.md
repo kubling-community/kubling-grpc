@@ -39,7 +39,7 @@ are separate checks. An additive schema alone proves only part of the contract.
   the Execute state machine where no high-level Execute consumer exists.
 - Pin/test code generators and supported runtimes before publishing each SDK.
   Generators are pinned in the root and language-specific buf.gen.yaml files.
-  Java/Python manifests align runtime dependencies with generation. Rust binding
+  Java/Python/Node.js manifests align runtime dependencies with generation. Rust binding
   generation remains a prerequisite for publishing a Rust SDK.
 - Feature constant files are generated from the shared registry. Including them
   in a language distribution must not imply that all handlers exist on a server.
@@ -52,10 +52,12 @@ are separate checks. An additive schema alone proves only part of the contract.
 | Rust | Establish/pin a binding pipeline before claiming an official SDK build. If using prost/tonic, presence uses Option; enum fields may contain unknown i32 values, including WarningRole, and oneof matches need an unknown/unsupported path. Adding variants can break exhaustive matches; adding fields can break struct literals, so use Default-based construction or stable wrapper builders. Do not rely on unknown-field forwarding across decode/reencode without a tested runtime guarantee. features.rs is standalone generated source, not a published crate. |
 | Python | Use HasField for explicit presence and WhichOneof for variant selection, not truthiness (zero/empty is valid). Compare completeness and warning-role enum values explicitly; reject UNSPECIFIED/unknown values after negotiation. Keep generated module import paths and package layout consistent. Align protobuf/grpcio with generated code; decode KublingError from rich gRPC status details. Constants are supplied in kubling.features; no DB-API behavior is defined. |
 | Java | Keep com.kubling.transport.grpc and existing outer class names. Use hasX and case discriminators, with unknown/default handling including UNRECOGNIZED; this includes ExecutionCompleteness, WarningRole and optional warning fields. Regenerating exhaustive switch expressions may require source changes. Align protoc-generated code and runtime dependencies before consumption; never combine newer gencode with an older runtime. Java long carries protobuf uint64 bits, so handle those fields as unsigned where needed. Features.java must be included in the Java artifact. |
+| Node.js / TypeScript | Use bigint for int64/uint64 and exact strings for decimal/big integer/local temporals. Pass bigint or strings to create/fromPartial, never an already rounded number. Test optional fields against undefined, including vendorCode=0 and sqlExecuted=false. Narrow oneofs through their $case discriminator and handle absent/unknown alternatives explicitly. Binary decoding retains unknown enum numbers, so consumers must validate completeness/roles/outcomes explicitly. Unknown fields are skipped and are not forwarded through decode/reencode. Keep ts-proto, TypeScript and runtime dependencies pinned and test the installed CommonJS and ESM entries and declaration files. |
 
-Java/Python generated outputs are ignored by Git and included in their packages.
+Java/Python/Node.js generated outputs are ignored by Git and included in their packages.
 CI builds Java JARs and Python wheel/sdist distributions and checks their contents
-and generated APIs. Rust has no binding pipeline. See [release requirements](releases.md)
+and generated APIs. Node.js builds an npm tarball and tests it outside the checkout
+on Node.js 22 and 24, including TypeScript ESM/CommonJS consumers. Rust has no binding pipeline. See [release requirements](releases.md)
 for the supported runtime matrix and registry configuration. Package checks do
 not establish real-engine support for protocol features.
 
