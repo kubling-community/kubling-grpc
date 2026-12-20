@@ -2,8 +2,13 @@
 """Inspect the distributable files, not just the compiler output directories."""
 
 import argparse
+import base64
+import hashlib
+import json
 from pathlib import Path
 import tarfile
+from urllib.error import HTTPError
+from urllib.request import urlopen
 import zipfile
 
 from check_release import release_version
@@ -75,9 +80,74 @@ def python():
                         + ["LICENSE", "pyproject.toml", "_build_backend.py"])
 
 
+def javascript():
+    version = release_version()
+    archives = list((ROOT / "sdk-js/artifacts").glob("*.tgz"))
+    if len(archives) != 1 or archives[0].name != f"kubling-grpc-{version}.tgz":
+        raise ValueError(f"Expected exactly one Node.js tarball for VERSION {version}")
+    with tarfile.open(archives[0]) as archive:
+        names = archive.getnames()
+        required = ["package/package.json", "package/README.md", "package/LICENSE",
+                    "package/features.json", "package/dist/esm/package.json"]
+        modules = ("command", "value", "capability", "transaction", "error", "lob", "warning")
+        for variant in ("cjs", "esm"):
+            required += [f"package/dist/{variant}/index{suffix}" for suffix in (".js", ".d.ts")]
+            required += [f"package/dist/{variant}/generated/features{suffix}" for suffix in (".js", ".d.ts")]
+            required += [f"package/dist/{variant}/generated/kubling/v1/{name}{suffix}"
+                         for name in modules for suffix in (".js", ".d.ts")]
+        required += [f"package/proto/kubling/v1/{name}.proto" for name in modules]
+        require_members(names, required)
+        forbidden = ("package/src/", "package/tools/", "package/tests/", "package/node_modules/", "package/.npmrc")
+        if any(not name.startswith("package/") or name.startswith(forbidden) for name in names):
+            raise ValueError("Unexpected source, tooling, credentials or dependencies in npm tarball")
+        if any(not member.isfile() for member in archive.getmembers()):
+            raise ValueError("npm tarball must contain regular files only")
+        manifest = json.load(archive.extractfile("package/package.json"))
+        if manifest["name"] != "@kubling/grpc" or manifest["version"] != version:
+            raise ValueError("Node.js package name or version does not match the release")
+        if json.load(archive.extractfile("package/dist/esm/package.json")) != {"type": "module"}:
+            raise ValueError("ESM entry point is not declared as a module")
+        for source in (ROOT / "proto").rglob("*.proto"):
+            member = "package/proto/" + source.relative_to(ROOT / "proto").as_posix()
+            if archive.extractfile(member).read() != source.read_bytes():
+                raise ValueError(f"Distributed proto drift: {member}")
+        if archive.extractfile("package/features.json").read() != (ROOT / "protocol/features.json").read_bytes():
+            raise ValueError("Distributed Node.js feature registry drift")
+        if archive.extractfile("package/LICENSE").read() != (ROOT / "LICENSE").read_bytes():
+            raise ValueError("Node.js package license does not match the repository")
+    return archives[0]
+
+
+def verify_javascript_publication(archive, metadata, version):
+    if not isinstance(metadata, dict) or metadata.get("name") != "@kubling/grpc" or metadata.get("version") != version:
+        raise ValueError("Published npm package name or version does not match the release")
+    dist = metadata.get("dist")
+    integrity = dist.get("integrity") if isinstance(dist, dict) else None
+    expected = "sha512-" + base64.b64encode(hashlib.sha512(archive.read_bytes()).digest()).decode("ascii")
+    if not isinstance(integrity, str) or expected not in integrity.split():
+        raise ValueError("Published npm tarball differs from the tested distribution; never replace the published version")
+
+
+def javascript_published():
+    archive = javascript()
+    version = release_version()
+    url = f"https://registry.npmjs.org/@kubling%2fgrpc/{version}"
+    try:
+        with urlopen(url, timeout=30) as response:
+            metadata = json.load(response)
+    except HTTPError as error:
+        if error.code == 404:
+            raise ValueError(f"npm {version} is not published; complete the approved interactive publication first") from error
+        raise
+    verify_javascript_publication(archive, metadata, version)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("language", choices=("java", "python"))
+    parser.add_argument("language", choices=("java", "python", "js", "js-published"))
     args = parser.parse_args()
-    {"java": java, "python": python}[args.language]()
-    print(f"Validated {args.language} distribution contents")
+    {"java": java, "python": python, "js": javascript, "js-published": javascript_published}[args.language]()
+    if args.language == "js-published":
+        print("Verified first npm publication is identical to the tested distribution")
+    else:
+        print(f"Validated {args.language} distribution contents")
