@@ -44,7 +44,7 @@ releasable only after all official SDK validations pass for the same commit.
 
 | Package | Coordinates | Runtime floor |
 |---|---|---|
-| Go | `github.com/kubling-community/kubling-grpc/sdk-go` | Go 1.25 |
+| Go | `github.com/kubling-community/kubling-grpc/sdk-go` | Go 1.26 |
 | Java | `com.kubling:kubling-grpc` | Java 21, protobuf-java 4.36.1, gRPC 1.84.0 |
 | Python | `kubling-grpc`, imports `kubling.v1` / `kubling.features` | Python 3.10, protobuf 7.36.1, grpcio 1.84.0 |
 | Node.js | `@kubling/grpc` | Node.js 22, @grpc/grpc-js 1.14.7, @bufbuild/protobuf 2.17.0 |

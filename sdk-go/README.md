@@ -6,6 +6,10 @@ The SDK provides an idiomatic Go API that abstracts the underlying gRPC protocol
 
 ## Installation
 
+Starting with version 1.3.0, the SDK requires Go 1.26 or later. Use the latest
+security patch of your chosen Go release. Earlier Go toolchains must be upgraded
+to build this SDK version. Existing gRPC wire compatibility is preserved.
+
 ```sh
 go get github.com/kubling-community/kubling-grpc/sdk-go@v1.3.0
 ```
