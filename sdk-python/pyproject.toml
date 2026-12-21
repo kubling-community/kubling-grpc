@@ -1,11 +1,11 @@
 [build-system]
-requires = ["setuptools==84.0.0"]
+requires = ["setuptools==84.1.0"]
 build-backend = "_build_backend"
 backend-path = ["."]
 
 [project]
 name = "kubling-grpc"
-version = "1.2.0"
+version = "1.3.0"
 description = "Official generated Python bindings for the Kubling gRPC protocol"
 readme = "README.md"
 requires-python = ">=3.10"

@@ -98,6 +98,7 @@ def outputs():
     go += ")\n"
     python = "# " + notice + "\n\n"
     rust = "// " + notice + "\n\n"
+    javascript = "// " + notice + "\n\n"
     java = ("// " + notice + "\n\npackage com.kubling.transport.grpc;\n\n"
             "public final class Features {\n    private Features() {}\n\n")
     for feature in features:
@@ -105,19 +106,21 @@ def outputs():
         python += f'{symbol} = "{name}"\n'
         rust += f'pub const {symbol}: &str = "{name}";\n'
         java += f'    public static final String {symbol} = "{name}";\n'
+        javascript += f'export const {symbol} = "{name}" as const;\n'
     java += "}\n"
     return {
         "sdk-go/features/features.go": go,
         "sdk-python/generated/kubling/features.py": python,
         "sdk-rust/features/features.rs": rust,
         "sdk-java/generated/com/kubling/transport/grpc/Features.java": java,
+        "sdk-js/src/generated/features.ts": javascript,
     }
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
-    parser.add_argument("--language", choices=("all", "go", "java", "python", "rust"), default="all")
+    parser.add_argument("--language", choices=("all", "go", "java", "python", "rust", "js"), default="all")
     args = parser.parse_args()
     stale = []
     for relative, content in outputs().items():

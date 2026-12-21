@@ -1,5 +1,4 @@
 tools/bin/
-sdk-go/go.sum
 scenarios/minimal/client.ks
 scenarios/minimal/server.ks
 scenarios/minimal/test-descriptor-bundle.zip
@@ -19,6 +18,13 @@ sdk-java/features/
 sdk-python/features/
 sdk-python/build/
 sdk-python/dist/
+sdk-js/node_modules/
+sdk-js/src/generated/
+sdk-js/dist/
+sdk-js/artifacts/
+sdk-js/proto/
+sdk-js/features.json
+sdk-js/LICENSE
 sdk-python/LICENSE
 *.egg-info/
 __pycache__/

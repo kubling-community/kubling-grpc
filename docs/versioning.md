@@ -20,9 +20,10 @@ release train publishes all of the following from one source commit:
 | Go module and Git tag | `sdk-go/vX.Y.Z` |
 | Java package and GitHub tag | `com.kubling:kubling-grpc:X.Y.Z`, `sdk-java/vX.Y.Z` |
 | Python package and GitHub tag | `kubling-grpc==X.Y.Z`, `sdk-python/vX.Y.Z` |
+| Node.js package and GitHub tag | `@kubling/grpc@X.Y.Z`, `sdk-js/vX.Y.Z` |
 
 All Git tags in the train must resolve to the same commit. The BSR source URL,
-Java POM, Python project metadata and published package contents must identify
+Java POM, Python/Node.js project metadata and published package contents must identify
 that release. A tag, package or BSR label with a different version does not
 belong to the train.
 
@@ -30,10 +31,13 @@ Rust is not currently a published SDK. Its generated shared constants remain
 validated in the repository. When an official Rust package is introduced, it
 joins the current release train instead of starting an independent `0.x` line.
 
+Node.js joins the coordinated train at `1.3.0`. Earlier trains keep their four
+published tags; no historical tags or packages are backfilled or replaced.
+
 ## What requires a coordinated release
 
 Any change to `proto/` or the normative `protocol/features.json` registry
-requires a new release train. The release must regenerate Go, Java, Python and
+requires a new release train. The release must regenerate Go, Java, Python, Node.js and
 every other supported SDK, even when a particular generator produces no textual
 difference. Every official SDK is then built, tested and published at the same
 new version.
@@ -48,6 +52,8 @@ Generated-source storage remains language-specific:
 
 - Go generated sources and feature constants are committed.
 - Java and Python sources are generated during their builds and packaged.
+- Node.js generates TypeScript during the build and packages compiled CommonJS
+  and ESM outputs with declarations. Its npm lockfile is committed.
 - Every release build regenerates from the canonical sources; no SDK consumes a
   copied or independently maintained `.proto` tree.
 
@@ -73,24 +79,28 @@ rules in the client contract.
 
 ## Release procedure
 
-1. Choose one `X.Y.Z` for the train. Update the Java and Python package metadata
+1. Choose one `X.Y.Z` for the train. Update Java, Python and Node.js package metadata
    and every public installation example to that value.
 2. Regenerate all supported SDKs from `proto/` and
    `protocol/features.json`. Commit required generated outputs.
 3. Run the ordinary pull-request checks and merge the release commit to `main`.
    Do not create release tags from a branch or from different commits.
-4. Run the **Release train** workflow from `main` with publication disabled. It
-   runs protocol compatibility checks, feature/conformance tests, every SDK build
-   and every SDK test against the exact release commit.
-5. After reviewing the dry run, run **Release train** again with publication
-   enabled. It creates the BSR label and atomically pushes the `proto/`,
-   `sdk-go/`, `sdk-java/` and `sdk-python/` tags with the same `vX.Y.Z` suffix.
-6. The same run publishes the Maven and PyPI packages from the validated commit;
-   the Go module becomes available from its tag.
-7. Verify every registry independently: resolve the BSR label, download the Go
+4. After publication is approved, run **Release train** once from `main` with
+   `publish=true`. It runs protocol compatibility checks, feature/conformance
+   tests, every SDK build and every SDK test against the exact release commit
+   before any publication job starts. `publish=false` remains an optional
+   validation-only run; it is not a prerequisite and a later run repeats its jobs.
+   For a new npm package, follow the [first npm release procedure](releases.md#first-npm-release)
+   and use `npm_first_publish=true` to verify its approved interactive publication.
+5. The same run creates the BSR label and atomically pushes the `proto/`,
+   `sdk-go/`, `sdk-java/`, `sdk-python/` and `sdk-js/` tags with the same suffix.
+   It publishes Maven, PyPI and npm packages from that commit; Python and Node.js
+   upload the same distribution files that passed the installed-package tests.
+   The Go module becomes available from its tag.
+6. Verify every registry independently: resolve the BSR label, download the Go
    module through the public proxy, consume the Java package from Maven Central
-   and install the Python distribution from PyPI.
-8. The workflow publishes one coordinated GitHub Release only after every
+   and install the Python/npm distributions from their public registries.
+7. The workflow publishes one coordinated GitHub Release only after every
    required artifact and tag is available and verified.
 
 Registry publication cannot be atomic. If one publication fails, the train is
@@ -107,10 +117,11 @@ A release is complete only when all of these statements are true:
 - all release tags exist and resolve to the same commit on `main`;
 - BSR exposes `vX.Y.Z` and its source matches the canonical `proto/` directory;
 - regenerated SDK outputs have no uncommitted differences;
-- Go, Java and Python validation workflows pass for the release commit;
+- Go, Java, Python and Node.js validation workflows pass for the release commit;
 - Go resolves as `github.com/kubling-community/kubling-grpc/sdk-go@vX.Y.Z`;
 - Maven Central resolves `com.kubling:kubling-grpc:X.Y.Z`;
 - PyPI resolves and installs `kubling-grpc==X.Y.Z`;
+- npm resolves and installs `@kubling/grpc@X.Y.Z` in CommonJS/ESM consumers;
 - the published SDKs contain the same protocol descriptors and feature registry;
 - release notes describe one coordinated `X.Y.Z` train.
 

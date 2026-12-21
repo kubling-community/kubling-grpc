@@ -8,8 +8,12 @@ on:
         required: true
         type: string
       publish:
-        description: 'Publish BSR, tags, Maven Central and PyPI after validation'
+        description: 'Publish BSR, tags, Maven Central, PyPI and npm after validation'
         required: true
+        type: boolean
+        default: false
+      npm_first_publish:
+        description: 'First npm release: verify the tested tarball already published interactively with 2FA'
         type: boolean
         default: false
 
@@ -66,7 +70,7 @@ jobs:
           ref: ${{ needs.identity.outputs.commit }}
       - uses: actions/setup-go@v6
         with:
-          go-version: '1.25'
+          go-version: '1.26'
           cache: true
           cache-dependency-path: sdk-go/go.sum
       - uses: actions/setup-python@v6
@@ -208,10 +212,64 @@ jobs:
           cd "${RUNNER_TEMP}"
           python -m unittest discover -s "${GITHUB_WORKSPACE}/sdk-python/tests" -v
 
+  js-build:
+    name: Build Node.js package
+    needs: identity
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.identity.outputs.commit }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: sdk-js/package-lock.json
+      - name: Build and pack from the canonical contract
+        working-directory: sdk-js
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+          mkdir -p artifacts
+          npm pack --ignore-scripts --pack-destination artifacts
+      - name: Validate generated features and package contents
+        run: |
+          python3 tools/generate_features.py --check --language js
+          python3 tools/check_packages.py js
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: js-release-${{ needs.identity.outputs.version }}
+          path: sdk-js/artifacts/*.tgz
+          if-no-files-found: error
+
+  js-validate:
+    name: Validate Node.js ${{ matrix.node }}
+    needs: [identity, js-build]
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        node: ['22', '24']
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.identity.outputs.commit }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: js-release-${{ needs.identity.outputs.version }}
+          path: sdk-js/artifacts
+      - name: Test installed package and TypeScript consumers outside the checkout
+        run: node sdk-js/tools/test-package.mjs
+
   publish-contract:
     name: Publish BSR and coordinated tags
     if: inputs.publish
-    needs: [identity, protocol, go, java, python-validate]
+    needs: [identity, protocol, go, java, python-validate, js-validate]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -257,6 +315,7 @@ jobs:
             "sdk-go/v${RELEASE_VERSION}"
             "sdk-java/v${RELEASE_VERSION}"
             "sdk-python/v${RELEASE_VERSION}"
+            "sdk-js/v${RELEASE_VERSION}"
           )
           for tag in "${tags[@]}"; do
             git tag -a "${tag}" -m "Kubling gRPC ${RELEASE_VERSION}"
@@ -329,10 +388,50 @@ jobs:
           password: ${{ secrets.PYPI_API_TOKEN }}
           attestations: false
 
+  publish-js:
+    name: Publish Node.js to npm
+    if: inputs.publish
+    needs: [identity, js-build, js-validate, publish-contract]
+    runs-on: ubuntu-24.04
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/@kubling/grpc
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.identity.outputs.commit }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: js-release-${{ needs.identity.outputs.version }}
+          path: sdk-js/artifacts
+      - name: Validate release train and tested tarball
+        run: |
+          git fetch origin --tags
+          python3 tools/check_release.py train HEAD
+          python3 tools/check_packages.py js
+      - name: Publish tested distribution with OIDC
+        if: '!inputs.npm_first_publish'
+        run: npm publish sdk-js/artifacts/*.tgz --ignore-scripts --access public --provenance
+      - name: Verify first npm publication matches the tested distribution
+        if: inputs.npm_first_publish
+        run: python3 tools/check_packages.py js-published
+
   finish:
     name: Verify and announce coordinated release
     if: inputs.publish
-    needs: [identity, publish-java, publish-python]
+    needs: [identity, publish-java, publish-python, publish-js]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -346,7 +445,7 @@ jobs:
           python-version: '3.12'
       - uses: actions/setup-go@v6
         with:
-          go-version: '1.25'
+          go-version: '1.26'
       - name: Set up Buf
         uses: bufbuild/buf-action@8c6a16e16f12ba20b6470afa9c2ba9b5ba8c97c3 # v1
         with:
@@ -371,7 +470,8 @@ jobs:
 
           for url in \
             "https://repo1.maven.org/maven2/com/kubling/kubling-grpc/${RELEASE_VERSION}/kubling-grpc-${RELEASE_VERSION}.pom" \
-            "https://pypi.org/pypi/kubling-grpc/${RELEASE_VERSION}/json"; do
+            "https://pypi.org/pypi/kubling-grpc/${RELEASE_VERSION}/json" \
+            "https://registry.npmjs.org/@kubling%2fgrpc/${RELEASE_VERSION}"; do
             for attempt in {1..18}; do
               if curl --fail --silent --show-error --location --max-time 20 "${url}" >/dev/null; then
                 break
@@ -389,4 +489,4 @@ jobs:
             --verify-tag \
             --generate-notes \
             --title "Kubling gRPC v${RELEASE_VERSION}" \
-            --notes "Coordinated protocol, Go, Java and Python release ${RELEASE_VERSION}."
+            --notes "Coordinated protocol, Go, Java, Python and Node.js release ${RELEASE_VERSION}."

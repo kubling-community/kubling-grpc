@@ -12,7 +12,7 @@ Distribution name: `kubling-grpc`. Official releases share the canonical
 repository version; availability depends on a completed release to PyPI.
 
 ```sh
-pip install kubling-grpc==1.2.0
+pip install kubling-grpc==1.3.0
 ```
 
 ```python

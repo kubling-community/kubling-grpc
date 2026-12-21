@@ -38,4 +38,4 @@ Go wire tests independently parse embedded messages and check binary round-trips
 and selector validity against generated descriptors. Other languages/engine can
 reuse these fixtures. Passing them does not certify real cancellation, durable
 outcomes, resource ownership/retention, or absence of SQL side effects; those
-require the server acceptance scenarios in `docs/acceptance.md`.
+require the operational scenarios in [contract conformance](../../docs/conformance.md).
